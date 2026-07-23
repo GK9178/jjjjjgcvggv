@@ -8,6 +8,42 @@ lib.ImageLinks = {
     Arrow = "http://www.roblox.com/asset/?id=6034818375",
 }
 
+local function getImagePath(url, cacheFolder)
+    if not url or url == "" then
+        return ""
+    end
+    if string.match(url, "^rbxassetid://") or string.match(url, "^http://www.roblox.com/asset/?") then
+        return url
+    end
+    if not (writefile and getcustomasset) then
+        return url
+    end
+    cacheFolder = cacheFolder or "VapeCache"
+    local fileName = string.gsub(url, "[^%w%-_%.]", "_")
+    local path = cacheFolder .. "/" .. fileName
+    if isfile and isfile(path) then
+        local success, result = pcall(getcustomasset, path)
+        if success then
+            return result
+        end
+    end
+    local success, data = pcall(function()
+        return game:HttpGet(url)
+    end)
+    if not success then
+        warn("[Vape UI] Failed to download image: " .. tostring(url))
+        return ""
+    end
+    if writefile then
+        writefile(path, data)
+        local success2, result2 = pcall(getcustomasset, path)
+        if success2 then
+            return result2
+        end
+    end
+    return url
+end
+
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
@@ -26,11 +62,9 @@ coroutine.wrap(
         while wait() do
             lib.RainbowColorValue = lib.RainbowColorValue + 1 / 255
             lib.HueSelectionPosition = lib.HueSelectionPosition + 1
-
             if lib.RainbowColorValue >= 1 then
                 lib.RainbowColorValue = 0
             end
-
             if lib.HueSelectionPosition == 80 then
                 lib.HueSelectionPosition = 0
             end
@@ -43,11 +77,9 @@ local function MakeDraggable(topbarobject, object)
     local DragInput = nil
     local DragStart = nil
     local StartPosition = nil
-
     local function Update(input)
         local Delta = input.Position - DragStart
-        local pos =
-            UDim2.new(
+        local pos = UDim2.new(
             StartPosition.X.Scale,
             StartPosition.X.Offset + Delta.X,
             StartPosition.Y.Scale,
@@ -55,14 +87,12 @@ local function MakeDraggable(topbarobject, object)
         )
         object.Position = pos
     end
-
     topbarobject.InputBegan:Connect(
         function(input)
             if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
                 Dragging = true
                 DragStart = input.Position
                 StartPosition = object.Position
-
                 input.Changed:Connect(
                     function()
                         if input.UserInputState == Enum.UserInputState.End then
@@ -73,18 +103,13 @@ local function MakeDraggable(topbarobject, object)
             end
         end
     )
-
     topbarobject.InputChanged:Connect(
         function(input)
-            if
-                input.UserInputType == Enum.UserInputType.MouseMovement or
-                    input.UserInputType == Enum.UserInputType.Touch
-             then
+            if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
                 DragInput = input
             end
         end
     )
-
     UserInputService.InputChanged:Connect(
         function(input)
             if input == DragInput and Dragging then
@@ -121,7 +146,7 @@ function lib:Window(text, preset, closebind, backgroundimage)
         Background.Parent = Main
         Background.Size = UDim2.new(1, 0, 1, 0)
         Background.BackgroundTransparency = 1
-        Background.Image = backgroundimage
+        Background.Image = getImagePath(backgroundimage)
         Background.ScaleType = Enum.ScaleType.Stretch
         Background.ZIndex = 0
         Main.BackgroundTransparency = 1
@@ -169,22 +194,19 @@ function lib:Window(text, preset, closebind, backgroundimage)
             if io.KeyCode == CloseBind then
                 if uitoggled == false then
                     uitoggled = true
-                
                     Main:TweenSize(
-                        UDim2.new(0, 0, 0, 0), 
-                        Enum.EasingDirection.Out, 
-                        Enum.EasingStyle.Quart, 
-                        .6, 
-                        true, 
+                        UDim2.new(0, 0, 0, 0),
+                        Enum.EasingDirection.Out,
+                        Enum.EasingStyle.Quart,
+                        .6,
+                        true,
                         function()
                             ui.Enabled = false
                         end
                     )
-                    
                 else
                     uitoggled = false
                     ui.Enabled = true
-                
                     Main:TweenSize(
                         UDim2.new(0, 560, 0, 319),
                         Enum.EasingDirection.Out,
@@ -330,17 +352,13 @@ function lib:Window(text, preset, closebind, backgroundimage)
                     .6,
                     true
                 )
-
                 wait(0.4)
-
                 TweenService:Create(
                     NotificationHold,
                     TweenInfo.new(.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
                     {BackgroundTransparency = 1}
                 ):Play()
-
                 wait(.3)
-
                 NotificationHold:Destroy()
             end
         )
@@ -782,7 +800,7 @@ function lib:Window(text, preset, closebind, backgroundimage)
             SlideCircle.BackgroundTransparency = 1.000
             SlideCircle.Position = UDim2.new((start or 0) / max, -6, -1.30499995, 0)
             SlideCircle.Size = UDim2.new(0, 11, 0, 11)
-            SlideCircle.Image = lib.ImageLinks.SlideCircle
+            SlideCircle.Image = getImagePath(lib.ImageLinks.SlideCircle)
             SlideCircle.ImageColor3 = PresetColor
 
             coroutine.wrap(
@@ -795,15 +813,13 @@ function lib:Window(text, preset, closebind, backgroundimage)
             )()
 
             local function move(input)
-                local pos =
-                    UDim2.new(
+                local pos = UDim2.new(
                     math.clamp((input.Position.X - SlideFrame.AbsolutePosition.X) / SlideFrame.AbsoluteSize.X, 0, 1),
                     -6,
                     -1.30499995,
                     0
                 )
-                local pos1 =
-                    UDim2.new(
+                local pos1 = UDim2.new(
                     math.clamp((input.Position.X - SlideFrame.AbsolutePosition.X) / SlideFrame.AbsoluteSize.X, 0, 1),
                     0,
                     0,
@@ -890,7 +906,7 @@ function lib:Window(text, preset, closebind, backgroundimage)
             ArrowImg.BackgroundTransparency = 1.000
             ArrowImg.Position = UDim2.new(1.65240645, 0, 0.190476194, 0)
             ArrowImg.Size = UDim2.new(0, 26, 0, 26)
-            ArrowImg.Image = lib.ImageLinks.Arrow
+            ArrowImg.Image = getImagePath(lib.ImageLinks.Arrow)
 
             DropItemHolder.Name = "DropItemHolder"
             DropItemHolder.Parent = DropdownTitle
@@ -1191,7 +1207,7 @@ function lib:Window(text, preset, closebind, backgroundimage)
             Color.Position = UDim2.new(0, 0, 0, 42)
             Color.Size = UDim2.new(0, 194, 0, 80)
             Color.ZIndex = 10
-            Color.Image = lib.ImageLinks.ColorBackground
+            Color.Image = getImagePath(lib.ImageLinks.ColorBackground)
 
             ColorCorner.CornerRadius = UDim.new(0, 3)
             ColorCorner.Name = "ColorCorner"
@@ -1204,7 +1220,7 @@ function lib:Window(text, preset, closebind, backgroundimage)
             ColorSelection.BackgroundTransparency = 1.000
             ColorSelection.Position = UDim2.new(preset and select(3, Color3.toHSV(preset)))
             ColorSelection.Size = UDim2.new(0, 18, 0, 18)
-            ColorSelection.Image = lib.ImageLinks.ColorSelection
+            ColorSelection.Image = getImagePath(lib.ImageLinks.ColorSelection)
             ColorSelection.ScaleType = Enum.ScaleType.Fit
             ColorSelection.Visible = false
 
@@ -1239,7 +1255,7 @@ function lib:Window(text, preset, closebind, backgroundimage)
             HueSelection.BackgroundTransparency = 1.000
             HueSelection.Position = UDim2.new(0.48, 0, 1 - select(1, Color3.toHSV(preset)))
             HueSelection.Size = UDim2.new(0, 18, 0, 18)
-            HueSelection.Image = lib.ImageLinks.HueSelection
+            HueSelection.Image = getImagePath(lib.ImageLinks.HueSelection)
             HueSelection.Visible = false
 
             coroutine.wrap(
@@ -1284,21 +1300,12 @@ function lib:Window(text, preset, closebind, backgroundimage)
             local function UpdateColorPicker(nope)
                 BoxColor.BackgroundColor3 = Color3.fromHSV(ColorH, ColorS, ColorV)
                 Color.BackgroundColor3 = Color3.fromHSV(ColorH, 1, 1)
-
                 pcall(callback, BoxColor.BackgroundColor3)
             end
 
-            ColorH =
-                1 -
-                (math.clamp(HueSelection.AbsolutePosition.Y - Hue.AbsolutePosition.Y, 0, Hue.AbsoluteSize.Y) /
-                    Hue.AbsoluteSize.Y)
-            ColorS =
-                (math.clamp(ColorSelection.AbsolutePosition.X - Color.AbsolutePosition.X, 0, Color.AbsoluteSize.X) /
-                Color.AbsoluteSize.X)
-            ColorV =
-                1 -
-                (math.clamp(ColorSelection.AbsolutePosition.Y - Color.AbsolutePosition.Y, 0, Color.AbsoluteSize.Y) /
-                    Color.AbsoluteSize.Y)
+            ColorH = 1 - (math.clamp(HueSelection.AbsolutePosition.Y - Hue.AbsolutePosition.Y, 0, Hue.AbsoluteSize.Y) / Hue.AbsoluteSize.Y)
+            ColorS = (math.clamp(ColorSelection.AbsolutePosition.X - Color.AbsolutePosition.X, 0, Color.AbsoluteSize.X) / Color.AbsoluteSize.X)
+            ColorV = 1 - (math.clamp(ColorSelection.AbsolutePosition.Y - Color.AbsolutePosition.Y, 0, Color.AbsoluteSize.Y) / Color.AbsoluteSize.Y)
 
             BoxColor.BackgroundColor3 = preset
             Color.BackgroundColor3 = preset
@@ -1310,25 +1317,16 @@ function lib:Window(text, preset, closebind, backgroundimage)
                         if RainbowColorPicker then
                             return
                         end
-
                         if ColorInput then
                             ColorInput:Disconnect()
                         end
-
-                        ColorInput =
-                            RunService.RenderStepped:Connect(
+                        ColorInput = RunService.RenderStepped:Connect(
                             function()
-                                local ColorX =
-                                    (math.clamp(Mouse.X - Color.AbsolutePosition.X, 0, Color.AbsoluteSize.X) /
-                                    Color.AbsoluteSize.X)
-                                local ColorY =
-                                    (math.clamp(Mouse.Y - Color.AbsolutePosition.Y, 0, Color.AbsoluteSize.Y) /
-                                    Color.AbsoluteSize.Y)
-
+                                local ColorX = (math.clamp(Mouse.X - Color.AbsolutePosition.X, 0, Color.AbsoluteSize.X) / Color.AbsoluteSize.X)
+                                local ColorY = (math.clamp(Mouse.Y - Color.AbsolutePosition.Y, 0, Color.AbsoluteSize.Y) / Color.AbsoluteSize.Y)
                                 ColorSelection.Position = UDim2.new(ColorX, 0, ColorY, 0)
                                 ColorS = ColorX
                                 ColorV = 1 - ColorY
-
                                 UpdateColorPicker(true)
                             end
                         )
@@ -1352,21 +1350,14 @@ function lib:Window(text, preset, closebind, backgroundimage)
                         if RainbowColorPicker then
                             return
                         end
-
                         if HueInput then
                             HueInput:Disconnect()
                         end
-
-                        HueInput =
-                            RunService.RenderStepped:Connect(
+                        HueInput = RunService.RenderStepped:Connect(
                             function()
-                                local HueY =
-                                    (math.clamp(Mouse.Y - Hue.AbsolutePosition.Y, 0, Hue.AbsoluteSize.Y) /
-                                    Hue.AbsoluteSize.Y)
-
+                                local HueY = (math.clamp(Mouse.Y - Hue.AbsolutePosition.Y, 0, Hue.AbsoluteSize.Y) / Hue.AbsoluteSize.Y)
                                 HueSelection.Position = UDim2.new(0.48, 0, HueY, 0)
                                 ColorH = 1 - HueY
-
                                 UpdateColorPicker(true)
                             end
                         )
@@ -1387,15 +1378,12 @@ function lib:Window(text, preset, closebind, backgroundimage)
             RainbowToggle.MouseButton1Down:Connect(
                 function()
                     RainbowColorPicker = not RainbowColorPicker
-
                     if ColorInput then
                         ColorInput:Disconnect()
                     end
-
                     if HueInput then
                         HueInput:Disconnect()
                     end
-
                     if RainbowColorPicker then
                         TweenService:Create(
                             FrameRainbowToggle1,
@@ -1424,19 +1412,15 @@ function lib:Window(text, preset, closebind, backgroundimage)
                             .2,
                             true
                         )
-
                         OldToggleColor = BoxColor.BackgroundColor3
                         OldColor = Color.BackgroundColor3
                         OldColorSelectionPosition = ColorSelection.Position
                         OldHueSelectionPosition = HueSelection.Position
-
                         while RainbowColorPicker do
                             BoxColor.BackgroundColor3 = Color3.fromHSV(lib.RainbowColorValue, 1, 1)
                             Color.BackgroundColor3 = Color3.fromHSV(lib.RainbowColorValue, 1, 1)
-
                             ColorSelection.Position = UDim2.new(1, 0, 0, 0)
                             HueSelection.Position = UDim2.new(0.48, 0, 0, lib.HueSelectionPosition)
-
                             pcall(callback, BoxColor.BackgroundColor3)
                             wait()
                         end
@@ -1468,13 +1452,10 @@ function lib:Window(text, preset, closebind, backgroundimage)
                             .2,
                             true
                         )
-
                         BoxColor.BackgroundColor3 = OldToggleColor
                         Color.BackgroundColor3 = OldColor
-
                         ColorSelection.Position = OldColorSelectionPosition
                         HueSelection.Position = OldHueSelectionPosition
-
                         pcall(callback, BoxColor.BackgroundColor3)
                     end
                 end
